@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Container } from '@/components/ui/Container';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -27,6 +27,8 @@ type ProgramHeroProps = {
   cover: string;
   slides?: string[];
   breadcrumbs?: Breadcrumb[];
+  /** Фото, если у программы нет своих картинок или они не загрузились */
+  fallbackImage?: string;
 };
 
 export function ProgramHero({
@@ -35,13 +37,18 @@ export function ProgramHero({
   cover,
   slides,
   breadcrumbs,
+  fallbackImage = '/home/bg-hero.png',
 }: ProgramHeroProps) {
+  const [broken, setBroken] = useState<Record<string, boolean>>({});
 const swiperRef = useRef<SwiperType | null>(null);
 
   const images = useMemo(() => {
-    const base = slides && slides.length > 0 ? slides : [cover];
-    return base.length > 0 ? base : [cover];
-  }, [slides, cover]);
+    const ok = (src?: string) => !!src && !!src.trim() && !broken[src];
+    const fromSlides = (slides || []).filter(ok);
+    if (fromSlides.length > 0) return fromSlides;
+    if (ok(cover)) return [cover];
+    return [fallbackImage];
+  }, [slides, cover, broken, fallbackImage]);
 
   return (
     <section className="w-full py-16">
@@ -110,6 +117,7 @@ const swiperRef = useRef<SwiperType | null>(null);
               fill
               className="object-cover"
               priority={index === 0}
+              onError={() => src !== fallbackImage && setBroken((b) => ({ ...b, [src]: true }))}
             />
           </div>
         </SwiperSlide>

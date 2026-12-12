@@ -17,15 +17,35 @@ export function ProgramTeachers({
   locale,
   teachersLabel,
 }: ProgramTeachersProps) {
-  const teachers = useMemo(() => items || [], [items]);
+  // Показываем только заполненных преподавателей: пустые записи (без имени) не считаются
+  const teachers = useMemo(
+    () =>
+      (items || []).filter(
+        (t) => t && t.name && [t.name.ru, t.name.en, t.name.de].some((v) => (v || '').trim())
+      ),
+    [items]
+  );
   const [index, setIndex] = useState(0);
+  const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({});
   const total = teachers.length;
-  const active = teachers[index];
 
+  // Нет преподавателей — блок не отображается
   if (!total) return null;
 
+  const active = teachers[Math.min(index, total - 1)];
+
   const getText = (value?: { ru: string; en: string; de: string }) =>
-    value ? value[locale] || value.ru : '';
+    value ? value[locale] || value.ru || value.en || value.de || '' : '';
+
+  const activeName = getText(active.name);
+  const avatarSrc = (active.avatar || '').trim();
+  const showAvatar = !!avatarSrc && !brokenAvatars[avatarSrc];
+  const initials = activeName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('');
 
   const prev = () =>
     setIndex((i) => (i - 1 + total) % total);
@@ -70,13 +90,25 @@ export function ProgramTeachers({
 
                 {/* IMAGE */}
                 <div className="absolute inset-[16px] lg:inset-[20px] rounded-full overflow-hidden shadow-lg bg-white">
-                  <Image
-                    src={active.avatar}
-                    alt={getText(active.name)}
-                    fill
-                    sizes="(max-width: 1024px) 220px, 320px"
-                    className="object-cover"
-                  />
+                  {showAvatar ? (
+                    <Image
+                      key={avatarSrc}
+                      src={avatarSrc}
+                      alt={activeName}
+                      fill
+                      sizes="(max-width: 1024px) 220px, 320px"
+                      className="object-cover"
+                      onError={() => setBrokenAvatars((b) => ({ ...b, [avatarSrc]: true }))}
+                    />
+                  ) : (
+                    // Нет фото (или оно не загрузилось) — аккуратная заглушка с инициалами
+                    <div
+                      aria-label={activeName}
+                      className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#FFE4CB] to-[#FFF4EA] text-[#1C2B59]/70 text-6xl lg:text-8xl font-semibold select-none"
+                    >
+                      {initials || '?'}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -99,7 +131,7 @@ export function ProgramTeachers({
                 <div className="flex flex-col items-center lg:items-start">
 
                 <h3 className="text-xl lg:text-3xl font-semibold text-[#1C2B59]">
-                  {getText(active.name)}
+                  {activeName}
                 </h3>
 
                 

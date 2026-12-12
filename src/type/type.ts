@@ -6,6 +6,8 @@ export type CalendarEvent = {
   startTime: string;
   endTime: string;
   registrationUrl?: string;
+  /** Для занятий программ: ссылка на страницу программы (вместо регистрации на мероприятие) */
+  href?: string;
   createdAt: string;
   updatedAt: string;
 };

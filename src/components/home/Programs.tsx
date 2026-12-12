@@ -7,11 +7,12 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { SectionTitle } from '@/components/ui/Sectiontitle';
+import { useEffect, useState } from 'react';
 
 
 export default function Programs() {
   const t = useTranslations('home.programs');
-  const programs = [
+  const allPrograms = [
    { title: t(`music`), color: '#A4B5FF ', image: '/home/programs/music.png' , href: '/programs/music' },
    { title: t('sports'), color: '#FF6B6B', image: '/home/programs/sport.png' , href: '/programs/sport' },
    { title: t('dance'), color: '#FF6B6B', image: '/home/programs/dance.png' , href: '/programs/dance' },
@@ -20,6 +21,30 @@ export default function Programs() {
    { title: t('math'), color: '#90EE90', image: '/home/programs/matem.png' , href: '/programs/matem' },
    { title: t('art'), color: '#4169E1', image: '/home/programs/art.png', href: '/programs/art' },
   ];
+
+  // Показываем только эти 7 направлений и только если программа опубликована в админке.
+  // Новые программы из админки сюда не добавляются.
+  const [publishedSlugs, setPublishedSlugs] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/programs')
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then((data) => {
+        if (cancelled || !Array.isArray(data)) return;
+        setPublishedSlugs(new Set(data.map((p: { slug?: string }) => (p.slug || '').toLowerCase())));
+      })
+      .catch(() => {
+        // Если список не загрузился — показываем все карточки, чтобы блок не пропал
+        if (!cancelled) setPublishedSlugs(new Set(allPrograms.map((p) => p.href.split('/').pop() || '')));
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const programs = publishedSlugs
+    ? allPrograms.filter((p) => publishedSlugs.has((p.href.split('/').pop() || '').toLowerCase()))
+    : [];
   const gridVariants = {
    hidden: {},
    visible: {
@@ -43,6 +68,9 @@ export default function Programs() {
      },
    },
   };
+  // Ничего не опубликовано — блок не показываем
+  if (publishedSlugs && programs.length === 0) return null;
+
   return (
     <section className="px-4 py-16">
       <div className="max-w-7xl mx-auto">

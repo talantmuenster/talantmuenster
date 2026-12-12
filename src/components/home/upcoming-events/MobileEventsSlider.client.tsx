@@ -55,8 +55,13 @@ function MobileEventCard({ event }: { event: MobileEvent }) {
         </div>
       </div>
 
-      <div className="text-sm text-text-secondary mb-1">
-        {event.startTime} – {event.endTime}
+      <div className="flex flex-wrap items-center gap-2 text-sm text-text-secondary mb-1">
+        <span>{event.endTime ? `${event.startTime} – ${event.endTime}` : event.startTime}</span>
+        {event.href && (
+          <span className="rounded-full bg-[#FFE4CB] px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-[#C2410C]">
+            {locale === 'de' ? 'Programm' : locale === 'en' ? 'Program' : 'Программа'}
+          </span>
+        )}
       </div>
 
       <div className="font-medium text-primary mb-1">
@@ -67,14 +72,26 @@ function MobileEventCard({ event }: { event: MobileEvent }) {
         {getText(event.description)}
       </div>
 
-      <button className="text-sm text-primary hover:text-accent transition mb-3">
-        Подробнее →
-      </button>
+      {event.href ? (
+        <a href={event.href} className="block text-sm text-primary hover:text-accent transition mb-3">
+          Подробнее →
+        </a>
+      ) : (
+        <button className="text-sm text-primary hover:text-accent transition mb-3">
+          Подробнее →
+        </button>
+      )}
 
-      {event.registrationUrl && (
-        <Button size="sm" className="w-full" onClick={event.onRegister}>
+      {event.href ? (
+        <Button size="sm" className="w-full" href={event.href}>
           Регистрация
         </Button>
+      ) : (
+        event.registrationUrl && (
+          <Button size="sm" className="w-full" onClick={event.onRegister}>
+            Регистрация
+          </Button>
+        )
       )}
     </div>
   );

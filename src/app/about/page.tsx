@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { HeroSection } from "@/components/main/HeroSection";
@@ -17,19 +17,6 @@ export default function About() {
     image: string;
     skills?: string[];
   };
-  // Fallback team members if remoteTeam is not loaded
-  const fallbackMembers = useMemo<TeamMember[]>(
-    () => [
-      {
-        name: { ru: 'Анна Фёдорова', en: 'Anna Fedorova', de: 'Anna Fedorowa' },
-        role: { ru: t("team.role.music"), en: "Music Teacher", de: "Musiklehrerin" },
-        image: "/team/anna-1.png",
-        skills: ['Музыка', 'Вокал'],
-      },
-    ],
-    [t]
-  );
-
   const [remoteTeam, setRemoteTeam] = useState<TeamMember[] | null>(null);
 
   useEffect(() => {
@@ -57,12 +44,11 @@ export default function About() {
               return { name, role, image, skills } as TeamMember;
             });
 
-          if (mapped.length > 0) {
-            setRemoteTeam(mapped);
-          }
+          // Показываем только людей с именем
+          setRemoteTeam(mapped.filter((m) => [m.name.ru, m.name.en, m.name.de].some((v) => (v || '').trim())));
         }
       } catch {
-        // fallback stays in place
+        // при ошибке блок команды просто не показывается
       }
     };
 
@@ -71,8 +57,8 @@ export default function About() {
 
 
 
-  // Use remoteTeam if loaded, otherwise fallbackMembers
-  const teamMembers = remoteTeam && remoteTeam.length > 0 ? remoteTeam : fallbackMembers;
+  // Только люди из админки; если их нет — блок «Наша команда» не показывается
+  const teamMembers = remoteTeam || [];
 
   return (
     <div className="min-h-screen flex flex-col">

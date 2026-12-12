@@ -1,12 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { ImagePlus, Loader2, Trash2, RefreshCw } from 'lucide-react';
 
 interface ImageUploadProps {
   folder?: string;
   maxSizeMB?: number;
   currentImageUrl?: string;
   onUpload?: (url: string) => void;
+  /** Label above the field. Pass '' to hide it. */
+  label?: string;
+  /** Smaller square preview, for avatars and thumbnails. */
+  compact?: boolean;
+  /** Delete the file from storage when the user removes it (default: true). */
+  deleteOnRemove?: boolean;
 }
 
 export default function ImageUpload({
@@ -14,34 +21,29 @@ export default function ImageUpload({
   maxSizeMB = 5,
   currentImageUrl,
   onUpload,
+  label = 'Изображение',
+  compact = false,
+  deleteOnRemove = true,
 }: ImageUploadProps) {
+  // Unique id per instance, so several uploaders on one page don't share one input
+  const inputId = useId();
   const [preview, setPreview] = useState<string>('');
   const [loading, setLoading] = useState(false);
-  const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
 
-  // Обновляем preview если изменился currentImageUrl
   useEffect(() => {
-    if (currentImageUrl) {
-      setPreview(currentImageUrl);
-    } else {
-      setPreview('');
-    }
+    setPreview(currentImageUrl || '');
   }, [currentImageUrl]);
 
-  const handleFileChange = async (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
-    // Проверка размера
     if (file.size > maxSizeMB * 1024 * 1024) {
-      setError(`Максимальный размер ${maxSizeMB}MB`);
+      setError(`Максимальный размер ${maxSizeMB} МБ`);
       return;
     }
-
-    // Проверка типа
     if (!file.type.startsWith('image/')) {
       setError('Можно загружать только изображения');
       return;
@@ -50,7 +52,6 @@ export default function ImageUpload({
     try {
       setLoading(true);
       setError('');
-      setProgress(10); 
 
       const formData = new FormData();
       formData.append('file', file);
@@ -59,25 +60,18 @@ export default function ImageUpload({
       const res = await fetch('/api/upload', {
         method: 'POST',
         body: formData,
+        credentials: 'include',
       });
+      const data = await res.json().catch(() => ({}));
 
-      setProgress(70);
-
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || 'Ошибка загрузки');
-      }
+      if (res.status === 401) throw new Error('Сессия истекла. Войдите снова.');
+      if (!res.ok) throw new Error(data.error || 'Ошибка загрузки');
 
       setPreview(data.url);
-      setProgress(100);
       onUpload?.(data.url);
-
     } catch (err: any) {
       console.error(err);
       setError(err.message || 'Ошибка загрузки');
-      setProgress(0);
     } finally {
       setLoading(false);
     }
@@ -85,83 +79,91 @@ export default function ImageUpload({
 
   const handleRemove = async () => {
     if (!preview) return;
-
     try {
-      await fetch('/api/delete-image', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: preview }),
-      });
-
+      if (deleteOnRemove) {
+        await fetch('/api/delete-image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: preview }),
+          credentials: 'include',
+        });
+      }
       setPreview('');
-      setProgress(0);
       onUpload?.('');
-
     } catch (err) {
       console.error(err);
       setError('Ошибка удаления');
     }
   };
 
+  const box = compact ? 'h-28 w-28' : 'h-48 w-full';
+
   return (
-    <div className="space-y-3">
-      <label className="block text-sm font-medium text-gray-700">
-        Изображение
-      </label>
+    <div className="space-y-2">
+      {label && (
+        <div className="text-[12px] font-medium uppercase leading-4 tracking-[0.12em] text-[#16235D]/50">{label}</div>
+      )}
+
+      <input
+        type="file"
+        accept="image/*"
+        onChange={handleFileChange}
+        disabled={loading}
+        className="hidden"
+        id={inputId}
+      />
 
       {preview ? (
-        <div className="relative w-full h-48 rounded-lg overflow-hidden border border-gray-300">
-          <img
-            src={preview}
-            alt="Preview"
-            className="w-full h-full object-cover"
-          />
-
-          <button
-            type="button"
-            onClick={handleRemove}
-            className="absolute top-2 right-2 bg-red-600 text-white px-2 py-1 rounded text-xs hover:bg-red-700"
-          >
-            ✕
-          </button>
+        <div className={`group relative ${box} overflow-hidden rounded-md bg-[#16235D]/5 ring-1 ring-[#16235D]/10`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={preview} alt="" className="h-full w-full object-cover" />
+          <div className="absolute inset-0 flex items-center justify-center gap-2 bg-[#0A102C]/0 opacity-0 transition group-hover:bg-[#0A102C]/45 group-hover:opacity-100">
+            <label
+              htmlFor={inputId}
+              className="flex cursor-pointer items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[12px] font-medium leading-4 text-[#16235D] shadow"
+              title="Заменить"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              {!compact && 'Заменить'}
+            </label>
+            <button
+              type="button"
+              onClick={handleRemove}
+              className="flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[12px] font-medium leading-4 text-rose-700 shadow"
+              title="Убрать"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {!compact && 'Убрать'}
+            </button>
+          </div>
+          {loading && (
+            <div className="absolute inset-0 flex items-center justify-center bg-white/70">
+              <Loader2 className="h-6 w-6 animate-spin text-[#16235D]" />
+            </div>
+          )}
         </div>
       ) : (
-        <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition">
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handleFileChange}
-            disabled={loading}
-            className="hidden"
-            id="image-upload"
-          />
-
-          <label htmlFor="image-upload" className="cursor-pointer">
-            <div className="text-4xl mb-2">📸</div>
-            <p className="text-sm">
-              {loading ? 'Загрузка...' : 'Нажмите для загрузки'}
-            </p>
-            <p className="text-xs text-gray-500">
-              JPG / PNG / WebP до {maxSizeMB}MB
-            </p>
-          </label>
-        </div>
+        <label
+          htmlFor={inputId}
+          className={`${box} flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed border-[#16235D]/20 bg-white text-center transition hover:border-[#C9A45C] hover:bg-[#FBF7EF]`}
+        >
+          {loading ? (
+            <Loader2 className="h-6 w-6 animate-spin text-[#16235D]/60" />
+          ) : (
+            <ImagePlus className="h-6 w-6 text-[#16235D]/40" strokeWidth={1.5} />
+          )}
+          {!compact && (
+            <>
+              <span className="text-[13px] font-medium leading-5 text-[#16235D]/80">
+                {loading ? 'Загрузка…' : 'Загрузить изображение'}
+              </span>
+              <span className="text-[11px] leading-4 text-[#16235D]/45">JPG, PNG, WebP · до {maxSizeMB} МБ</span>
+            </>
+          )}
+        </label>
       )}
 
-      {loading && (
-        <div className="w-full bg-gray-200 rounded-full h-2">
-          <div
-            className="h-full bg-blue-600 transition-all duration-300"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-      )}
-
-      {error && (
-        <div className="text-sm text-red-600 bg-red-50 p-2 rounded">
-          ❌ {error}
-        </div>
-      )}
+      {error && <div className="rounded-sm bg-rose-50 px-3 py-2 text-[12px] leading-4 text-rose-700">{error}</div>}
     </div>
   );
 }

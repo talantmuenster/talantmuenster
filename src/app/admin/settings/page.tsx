@@ -1,9 +1,9 @@
-import OrgSettingsPage from '@/admin/pages/org-settings';
+import SettingsTabs from '@/admin/components/SettingsTabs';
 
 export const metadata = {
-  title: 'Реквизиты организации - Admin Panel',
+  title: 'Настройки - Admin Panel',
 };
 
 export default function Page() {
-  return <OrgSettingsPage />;
+  return <SettingsTabs />;
 }

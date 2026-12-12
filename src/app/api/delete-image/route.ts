@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { storage } from '../../../lib/firebase';
 export async function POST(req: NextRequest) {
   try {
+    const { verifyAdminSession } = await import('@/lib/adminAuth');
+    try {
+      await verifyAdminSession(req);
+    } catch {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { url } = await req.json();
 
     if (!url) {

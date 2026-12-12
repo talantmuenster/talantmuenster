@@ -95,7 +95,7 @@ export function UpcomingEvents({ calendarEvents }: Props) {
 
           {/* ============ DESKTOP ============ */}
           <div className="hidden lg:grid mt-12 grid-cols-[380px_1fr] gap-10 items-stretch">
-            <div className="relative w-[380px] h-[600px] rounded-3xl overflow-hidden flex-shrink-0">
+            <div className="relative w-[380px] h-full min-h-[480px] rounded-3xl overflow-hidden flex-shrink-0">
               <Image
                 src="/home/events-image.png"
                 alt="Events"
@@ -125,7 +125,7 @@ export function UpcomingEvents({ calendarEvents }: Props) {
             onClose={handleCloseRegModal}
             eventTitle={typeof selectedEvent.title === 'string' ? selectedEvent.title : (selectedEvent.title?.ru || '')}
             eventId={selectedEvent.id}
-            events={upcomingEvents.map(ev => ({ id: ev.id, title: typeof ev.title === 'string' ? ev.title : (ev.title?.ru || '') }))}
+            events={upcomingEvents.filter(ev => !ev.href).map(ev => ({ id: ev.id, title: typeof ev.title === 'string' ? ev.title : (ev.title?.ru || '') }))}
           />
         )}
       </section>

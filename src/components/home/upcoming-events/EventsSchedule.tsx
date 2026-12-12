@@ -26,7 +26,7 @@ export function EventsSchedule({ events }: Props) {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex h-full flex-col gap-4">
       {events.map(event => {
         const date = new Date(event.date);
         const day = date.getDate().toString().padStart(2, '0');
@@ -38,7 +38,7 @@ export function EventsSchedule({ events }: Props) {
         return (
           <div
             key={event.id}
-            className="bg-white rounded-2xl p-5 flex gap-6 items-stretch"
+            className="bg-white rounded-2xl p-5 flex flex-1 gap-6 items-stretch"
           >
             {/* DATE — во всю высоту */}
             <div className="bg-primary-light/20 rounded-xl p-4 min-w-[96px] h-full flex flex-col justify-center text-center">
@@ -52,8 +52,13 @@ export function EventsSchedule({ events }: Props) {
 
             {/* CONTENT */}
             <div className="flex-1">
-              <div className="text-lgg text-text-secondary">
-                {event.startTime} – {event.endTime}
+              <div className="flex flex-wrap items-center gap-3 text-lgg text-text-secondary">
+                <span>{event.endTime ? `${event.startTime} – ${event.endTime}` : event.startTime}</span>
+                {event.href && (
+                  <span className="rounded-full bg-[#FFE4CB] px-3 py-1 text-xs font-medium uppercase tracking-wide text-[#C2410C]">
+                    {locale === 'de' ? 'Programm' : locale === 'en' ? 'Program' : 'Программа'}
+                  </span>
+                )}
               </div>
 
               <div className="font-medium text-heading-mdd mt-2 mb-2 text-primary-dark">
@@ -68,7 +73,7 @@ export function EventsSchedule({ events }: Props) {
                 variant="text"
                 withArrow
                 size="sx"
-                onClick={() => handleMore(event.id)}
+                onClick={() => (event.href ? router.push(event.href) : handleMore(event.id))}
               >
                 {t("other1")}
               </Button>
@@ -79,8 +84,8 @@ export function EventsSchedule({ events }: Props) {
               size="sm"
               variant="secondary"
               className="ml-auto self-center"
-              disabled={!event.registrationUrl}
-              onClick={event.onRegister}
+              disabled={!event.href && !event.registrationUrl}
+              onClick={event.href ? () => router.push(event.href!) : event.onRegister}
             >
               {t("registration")}
             </Button>

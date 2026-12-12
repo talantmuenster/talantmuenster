@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Container } from '@/components/ui/Container';
 import type { Locale, ProgramSchedule } from '@/lib/programs';
 import { useTranslations } from 'next-intl';
+import { MapPin } from 'lucide-react';
 
 type ProgramScheduleProps = {
   locale: Locale;
@@ -23,7 +24,7 @@ export function ProgramSchedule({ locale, schedule }: ProgramScheduleProps) {
     sun: t('days.sun'),
   };
 
-  const getText = (value: { ru: string; en: string; de: string }) => value[locale] || value.ru;
+  const getText = (value?: { ru: string; en: string; de: string }) => (value ? value[locale] || value.ru || '' : '');
   
   // Динамически вычислять timeSlots из items
   const timeSlots = useMemo(() => {
@@ -90,8 +91,17 @@ export function ProgramSchedule({ locale, schedule }: ProgramScheduleProps) {
                           <div className="absolute left-0 top-0 h-full w-1 rounded-l-lg bg-[#A4B5FF]" />
                           <div className="ml-2">
                             <div className="font-medium text-[#0A123A]">{getText(item.title)}</div>
+                            {item.endTime && (
+                              <div className="text-[#0A123A]/60 tabular-nums">{item.time}–{item.endTime}</div>
+                            )}
                             {item.teacher && (
                               <div className="text-[#0A123A]/60">{getText(item.teacher)}</div>
+                            )}
+                            {item.address && (
+                              <div className="mt-1 flex items-start gap-1 text-[#0A123A]/50">
+                                <MapPin className="mt-[1px] h-3 w-3 shrink-0" />
+                                <span>{item.address}</span>
+                              </div>
                             )}
                           </div>
                         </div>
@@ -133,8 +143,17 @@ export function ProgramSchedule({ locale, schedule }: ProgramScheduleProps) {
                             <div className="absolute left-0 top-0 h-full w-1 rounded-l-lg bg-[#A4B5FF]" />
                             <div className="ml-2">
                               <div className="font-medium text-[#0A123A]">{getText(item.title)}</div>
+                              {item.endTime && (
+                                <div className="text-[#0A123A]/60 tabular-nums">{item.time}–{item.endTime}</div>
+                              )}
                               {item.teacher && (
                                 <div className="text-[#0A123A]/60">{getText(item.teacher)}</div>
+                              )}
+                              {item.address && (
+                                <div className="mt-1 flex items-start gap-1 text-[#0A123A]/50">
+                                  <MapPin className="mt-[1px] h-3 w-3 shrink-0" />
+                                  <span>{item.address}</span>
+                                </div>
                               )}
                             </div>
                           </div>

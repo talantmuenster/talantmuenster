@@ -4,6 +4,13 @@ import { storage } from '../../../lib/firebase';
 
 export async function POST(req: NextRequest) {
   try {
+    const { verifyAdminSession } = await import('@/lib/adminAuth');
+    try {
+      await verifyAdminSession(req);
+    } catch {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const formData = await req.formData();
     const file = formData.get('file') as File;
     const folder = (formData.get('folder') as string) || 'uploads';

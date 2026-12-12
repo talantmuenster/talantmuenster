@@ -62,6 +62,10 @@ export type ProgramScheduleItem = {
   time: string;
   title: LocalizedContent;
   teacher?: LocalizedContent;
+  /** Адрес занятия (не переводится) */
+  address?: string;
+  /** Время окончания, например 11:30 (time — начало) */
+  endTime?: string;
 };
 
 export type ProgramSchedule = {

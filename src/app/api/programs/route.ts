@@ -21,7 +21,9 @@ export async function GET(request: Request) {
         const isPublished = program.published === true || program.published === 'true' || program.published === 1;
         console.log(`Program ${program.slug}: published=${program.published}, isPublished=${isPublished}`);
         return isPublished;
-      });
+      })
+      // Order set in the admin panel; programs without an order go last
+      .sort((a: any, b: any) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER));
     
     console.log('📚 Programs API - Returning programs:', programs.length);
     return NextResponse.json(programs);

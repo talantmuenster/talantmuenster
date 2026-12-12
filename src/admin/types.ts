@@ -73,6 +73,10 @@ export type ScheduleItem = {
   time: string;
   title: LocalizedContent;
   teacher?: LocalizedContent;
+  /** Адрес занятия (не переводится) */
+  address?: string;
+  /** Время окончания, например 11:30 (time — начало) */
+  endTime?: string;
 };
 
 export type Program = {
@@ -92,6 +96,8 @@ export type Program = {
   sections?: ProgramSection[];
   imageUrl?: string;
   published: boolean;
+  /** Position in lists (lower first). Set from the admin panel. */
+  order?: number;
   createdAt: string;
   updatedAt: string;
 };

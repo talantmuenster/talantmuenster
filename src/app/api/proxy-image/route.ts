@@ -11,10 +11,25 @@ export async function GET(request: Request) {
 
     // Decode the URL if needed
     const decodedUrl = decodeURIComponent(imageUrl);
+
+    // Only proxy images from our Firebase / Google Cloud Storage
+    let parsed: URL;
+    try {
+      parsed = new URL(decodedUrl);
+    } catch {
+      return NextResponse.json({ error: 'Invalid URL' }, { status: 400 });
+    }
+    const allowedHost =
+      parsed.hostname === 'firebasestorage.googleapis.com' ||
+      parsed.hostname === 'storage.googleapis.com' ||
+      parsed.hostname.endsWith('.firebasestorage.app');
+    if (parsed.protocol !== 'https:' || !allowedHost) {
+      return NextResponse.json({ error: 'URL not allowed' }, { status: 403 });
+    }
     console.log('Proxying image from:', decodedUrl);
 
     // Fetch the image from Firebase Storage
-    const response = await fetch(decodedUrl);
+    const response = await fetch(parsed.toString(), { redirect: 'error' });
 
     if (!response.ok) {
       console.error('Failed to fetch image:', response.status, response.statusText);
@@ -27,6 +42,9 @@ export async function GET(request: Request) {
     // Get the image data
     const buffer = await response.arrayBuffer();
     const contentType = response.headers.get('content-type') || 'image/png';
+    if (!contentType.startsWith('image/')) {
+      return NextResponse.json({ error: 'Not an image' }, { status: 415 });
+    }
 
     // Return the image with proper headers
     return new NextResponse(buffer, {

@@ -8,6 +8,7 @@ import { RelatedPrograms } from './components/RelatedPrograms';
 import type { Locale, ProgramHeroData } from '@/lib/programs';
 import { LINKS } from '../../../lib/links';
 import { db } from '@/lib/firebase';
+import { homeImageForSlug } from '@/lib/programImages';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,6 +57,7 @@ export default async function ProgramSlugPage({
           subtitle={subtitle}
           cover={program.cover}
           slides={program.heroSlides}
+          fallbackImage={homeImageForSlug(program.slug)}
           breadcrumbs={[
             { label: t("breadcrumbs.home"), href: LINKS.home },
 				{ label: t("breadcrumbs.programs"), href: LINKS.programs },
